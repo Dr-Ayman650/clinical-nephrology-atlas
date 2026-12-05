@@ -1109,11 +1109,20 @@
 
 
 
-  .m-toc-btn, .m-backdrop, .m-side-close { display: none; }
+  .m-toc-btn, .m-backdrop, .m-side-close, .m-hint { display: none; }
   @media screen and (max-width: 980px) {
-    .m-toc-btn { display: flex; align-items: center; gap: 8px; position: fixed; left: 14px; bottom: 16px; z-index: 125; padding: 11px 17px 11px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: #0c1f33; color: #fff; font: 700 0.92rem/1 inherit; box-shadow: 0 10px 26px rgba(0,0,0,0.32); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .m-toc-btn svg { width: 20px; height: 20px; }
-    body.nav-open .m-toc-btn { background: #be123c; }
+    .m-toc-btn { display: flex; align-items: center; gap: 9px; position: fixed; left: 14px; bottom: 18px; z-index: 125; padding: 14px 22px 14px 17px; border-radius: 999px; border: 2px solid #fff; background: linear-gradient(135deg, #be123c, #e11d48); color: #fff; font: 800 1.02rem/1 inherit; letter-spacing: 0.02em; box-shadow: 0 10px 28px rgba(190,18,60,0.45), 0 2px 8px rgba(0,0,0,0.25); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .m-toc-btn svg { width: 22px; height: 22px; }
+    .m-toc-btn.m-pulse::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 3px solid #e11d48; animation: mPulse 1.6s ease-out infinite; pointer-events: none; }
+    @keyframes mPulse { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.45, 1.8); opacity: 0; } }
+    .m-hint { display: block; position: fixed; left: 14px; bottom: 84px; z-index: 126; max-width: 250px; padding: 12px 14px; border-radius: 14px; background: #fff; color: #0c1f33; border: 2px solid #e11d48; font-size: 0.92rem; font-weight: 600; line-height: 1.4; box-shadow: 0 14px 32px rgba(0,0,0,0.35); animation: mHintIn 0.35s ease-out both, mBob 1.4s ease-in-out 0.4s infinite; }
+    .m-hint strong { color: #be123c; }
+    .m-hint::after { content: ""; position: absolute; left: 34px; bottom: -11px; border: 10px solid transparent; border-bottom: 0; border-top-color: #e11d48; }
+    .m-hint button { margin-top: 8px; display: block; background: #0c1f33; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font: 700 0.8rem/1 inherit; cursor: pointer; }
+    @keyframes mHintIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes mBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+    body.nav-open .m-hint, body.teach-on .m-hint { display: none; }
+    body.nav-open .m-toc-btn { background: #0c1f33; }
     body.teach-on .m-toc-btn { display: none; }
     .m-backdrop { position: fixed; inset: 0; z-index: 115; background: rgba(8,15,26,0.5); }
     body.nav-open .m-backdrop { display: block; }
@@ -1127,7 +1136,7 @@
     [onclick="toggleLecture()"] { display: none !important; }
     .tool-grid { grid-template-columns: 1fr; }
   }
-  @media print { .m-toc-btn, .m-backdrop, .m-side-close { display: none !important; } }
+  @media print { .m-toc-btn, .m-backdrop, .m-side-close, .m-hint { display: none !important; } }
   @media screen and (max-width: 680px) {
     .atlas-sheet { overflow-wrap: break-word; }
     .dx-head { flex-wrap: wrap; row-gap: 6px; }
@@ -3098,6 +3107,30 @@
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   mq.addEventListener('change', () => { if (!mq.matches) setOpen(false); });
   sync();
+  let seen = false;
+  try { seen = localStorage.getItem('atlasTocHintSeen') === '1'; } catch (err) {}
+  let hint = null;
+  function dismiss() {
+    btn.classList.remove('m-pulse');
+    if (hint) { hint.remove(); hint = null; }
+    try { localStorage.setItem('atlasTocHintSeen', '1'); } catch (err) {}
+  }
+  if (!seen) {
+    btn.classList.add('m-pulse');
+    setTimeout(() => {
+      if (!mq.matches || document.body.classList.contains('nav-open')) return;
+      hint = document.createElement('div');
+      hint.className = 'm-hint';
+      hint.setAttribute('role', 'note');
+      hint.innerHTML = 'Tap <strong>Contents</strong> anytime to jump to any chapter.<button type="button">Got it</button>';
+      hint.querySelector('button').addEventListener('click', dismiss);
+      document.body.appendChild(hint);
+      if (getComputedStyle(hint).display === 'none') { hint.remove(); hint = null; return; }
+      const h = hint;
+      setTimeout(() => { if (hint === h) { h.remove(); hint = null; } }, 9000);
+    }, 900);
+  }
+  btn.addEventListener('click', dismiss);
 })();
 
 </script>
