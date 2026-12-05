@@ -1108,13 +1108,39 @@
   @media print { .atlas-switch, .atlas-menu { display: none !important; } }
 
 
+
+  .m-toc-btn, .m-backdrop, .m-side-close { display: none; }
+  @media screen and (max-width: 980px) {
+    .m-toc-btn { display: flex; align-items: center; gap: 8px; position: fixed; left: 14px; bottom: 16px; z-index: 125; padding: 11px 17px 11px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: #0c1f33; color: #fff; font: 700 0.92rem/1 inherit; box-shadow: 0 10px 26px rgba(0,0,0,0.32); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .m-toc-btn svg { width: 20px; height: 20px; }
+    body.nav-open .m-toc-btn { background: #be123c; }
+    body.teach-on .m-toc-btn { display: none; }
+    .m-backdrop { position: fixed; inset: 0; z-index: 115; background: rgba(8,15,26,0.5); }
+    body.nav-open .m-backdrop { display: block; }
+    body.nav-open { overflow: hidden; }
+    body.nav-open .top-bar { display: none; }
+    .sidebar { width: min(var(--sidebar-w), 86vw); }
+    body.nav-open .sidebar { box-shadow: 12px 0 30px rgba(0,0,0,0.35); }
+    .atlas-sheet [id] { scroll-margin-top: 62px; }
+    .m-side-close { display: flex; position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .m-side-close svg { width: 18px; height: 18px; }
+    [onclick="toggleLecture()"] { display: none !important; }
+    .tool-grid { grid-template-columns: 1fr; }
+  }
+  @media print { .m-toc-btn, .m-backdrop, .m-side-close { display: none !important; } }
   @media screen and (max-width: 680px) {
     .atlas-sheet { overflow-wrap: break-word; }
     .dx-head { flex-wrap: wrap; row-gap: 6px; }
     .dx-badge { white-space: normal; }
     .dx-step-bar > *, .flow-step, .info-tile, .q-stat, .d-card, .tx-step { min-width: 0; overflow-wrap: anywhere; }
     .d-card, .dx-box { overflow-x: auto; }
-    .tile-grid, .tile-grid.triple { grid-template-columns: 1fr; }
+    .tile-grid, .tile-grid.triple, .index-grid { grid-template-columns: 1fr; }
+    .cg-grid { grid-template-columns: repeat(2, 1fr); }
+    .tx-bar { flex-direction: column; }
+    .dx-step-bar { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .tx-bar > * { min-width: 0; }
+    .lab-strip { flex-direction: column; }
+    .emerg-head { flex-wrap: wrap; gap: 3px 10px; }
     .flow-chain { flex-direction: column; }
     .flow-chain .flow-step { min-width: 0; }
     .flow-chain .flow-arrow { justify-content: center; transform: rotate(90deg); line-height: 1; }
@@ -3033,6 +3059,45 @@
   window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(apply, 150); });
   window.addEventListener('beforeprint', () => tables.forEach(t => t.classList.remove('t-stack')));
   window.addEventListener('afterprint', apply);
+})();
+
+(function () {
+  const side = document.querySelector('.sidebar');
+  if (!side) return;
+  const mq = window.matchMedia('(max-width: 980px)');
+  const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+  const xicon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const btn = document.createElement('button');
+  btn.className = 'm-toc-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Open contents');
+  const back = document.createElement('div');
+  back.className = 'm-backdrop';
+  const close = document.createElement('button');
+  close.className = 'm-side-close'; close.type = 'button'; close.setAttribute('aria-label', 'Close contents'); close.innerHTML = xicon;
+  side.appendChild(close);
+  document.body.appendChild(back);
+  document.body.appendChild(btn);
+  function sync() {
+    const open = document.body.classList.contains('nav-open');
+    btn.innerHTML = (open ? xicon : icon) + '<span>' + (open ? 'Close' : 'Contents') + '</span>';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function setOpen(open) { document.body.classList.toggle('nav-open', open); sync(); }
+  btn.addEventListener('click', () => setOpen(!document.body.classList.contains('nav-open')));
+  back.addEventListener('click', () => setOpen(false));
+  close.addEventListener('click', () => setOpen(false));
+  side.addEventListener('click', e => { if (mq.matches && e.target.closest('a[href^="#"]')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setOpen(false); });
+  let sx = null, sy = null;
+  side.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  side.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) setOpen(false);
+    sx = null;
+  }, { passive: true });
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  mq.addEventListener('change', () => { if (!mq.matches) setOpen(false); });
+  sync();
 })();
 
 </script>
