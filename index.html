@@ -1107,6 +1107,33 @@
   }
   @media print { .atlas-switch, .atlas-menu { display: none !important; } }
 
+
+  @media screen and (max-width: 680px) {
+    .atlas-sheet { overflow-wrap: break-word; }
+    .dx-head { flex-wrap: wrap; row-gap: 6px; }
+    .dx-badge { white-space: normal; }
+    .dx-step-bar > *, .flow-step, .info-tile, .q-stat, .d-card, .tx-step { min-width: 0; overflow-wrap: anywhere; }
+    .d-card, .dx-box { overflow-x: auto; }
+    .tile-grid, .tile-grid.triple { grid-template-columns: 1fr; }
+    .flow-chain { flex-direction: column; }
+    .flow-chain .flow-step { min-width: 0; }
+    .flow-chain .flow-arrow { justify-content: center; transform: rotate(90deg); line-height: 1; }
+    table.t-stack, table.t-stack tbody, table.t-stack tr, table.t-stack td, table.t-stack th { display: block; width: 100% !important; box-sizing: border-box; }
+    table.t-stack thead { display: none; }
+    table.t-stack tr { margin: 0 0 9px; border: 1px solid #d5dee8; border-radius: 9px; overflow: hidden; background: #fff !important; }
+    table.t-stack td, table.t-stack tbody th { position: relative; min-height: 2.2em; padding: 7px 10px 7px calc(36% + 10px) !important; border: none !important; border-top: 1px solid #edf1f6 !important; text-align: left !important; }
+    table.t-stack td::before, table.t-stack tbody th::before { content: attr(data-label); position: absolute; left: 10px; top: 8px; width: calc(36% - 8px); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; line-height: 1.35; }
+    table.t-stack tr > :first-child { display: block; padding-left: 10px !important; background: #0c1f33; color: #fff; font-weight: 700; border-top: none !important; }
+    table.t-stack tr > :first-child::before { content: none; }
+    table.t-stack tr > :first-child * { color: inherit; }
+    table.t-stack td.t-full { display: block; padding-left: 10px !important; background: #eef2f7; color: #0c1f33; font-weight: 800; }
+    table.t-stack tr > .t-cont { background: #fff; color: inherit; font-weight: inherit; padding-left: calc(36% + 10px) !important; border-top: 1px solid #edf1f6 !important; }
+    table.t-stack tr > .t-cont::before { content: attr(data-label); }
+    table.t-stack tr > .t-cont * { color: revert; }
+    table.t-stack td.t-full::before { content: none; }
+    table.t-stack td:empty { display: none; }
+  }
+
 </style>
 <!-- Vercel Web Analytics (Views, Visitors, Countries, Referrers) -->
 <script>
@@ -2959,6 +2986,53 @@
   m.querySelector('button').addEventListener('click', e => { e.stopPropagation(); m.classList.toggle('open'); });
   document.addEventListener('click', e => { if (!m.contains(e.target)) m.classList.remove('open'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') m.classList.remove('open'); });
+})();
+
+</script>
+<script>
+
+(function () {
+  const mq = window.matchMedia('(max-width: 680px)');
+  const tables = [...document.querySelectorAll('.atlas-sheet table')];
+  tables.forEach(t => {
+    const head = t.tHead ? [...t.tHead.rows[0].cells] : [...t.rows[0].cells].every(c => c.tagName === 'TH') ? [...t.rows[0].cells] : null;
+    if (!head) return;
+    const labels = [];
+    head.forEach(c => { const n = c.colSpan || 1; for (let i = 0; i < n; i++) labels.push(c.textContent.trim()); });
+    const cols = labels.length;
+    t.dataset.cols = cols;
+    const taken = [];
+    [...t.rows].forEach((r, ri) => {
+      if (r.parentElement === t.tHead || (!t.tHead && r === t.rows[0])) return;
+      taken[ri] = taken[ri] || [];
+      let ci = 0;
+      [...r.cells].forEach((c, k) => {
+        while (taken[ri][ci]) ci++;
+        const cs = c.colSpan || 1, rs = c.rowSpan || 1;
+        if (cs >= cols) c.classList.add('t-full');
+        else c.setAttribute('data-label', labels[ci] || '');
+        if (k === 0 && ci > 0) c.classList.add('t-cont');
+        for (let a = 0; a < rs; a++) { taken[ri + a] = taken[ri + a] || []; for (let b = 0; b < cs; b++) taken[ri + a][ci + b] = true; }
+        ci += cs;
+      });
+    });
+  });
+  function apply() {
+    tables.forEach(t => {
+      if (!t.dataset.cols) return;
+      t.classList.remove('t-stack');
+      if (!mq.matches || Number(t.dataset.cols) < 3) return;
+      const box = t.parentElement.getBoundingClientRect().width;
+      const cramped = [...t.rows].some(r => [...r.cells].some(c => c.getBoundingClientRect().width < 74 && c.textContent.trim().length > 12));
+      if (t.getBoundingClientRect().width > box + 2 || t.scrollWidth > box + 2 || cramped) t.classList.add('t-stack');
+    });
+  }
+  apply();
+  mq.addEventListener('change', apply);
+  let timer = 0;
+  window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(apply, 150); });
+  window.addEventListener('beforeprint', () => tables.forEach(t => t.classList.remove('t-stack')));
+  window.addEventListener('afterprint', apply);
 })();
 
 </script>
